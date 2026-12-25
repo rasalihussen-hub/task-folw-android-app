@@ -53,26 +53,20 @@ export default function HomeScreen({ navigation, onOpenNewTask, onEditTask }) {
   const { theme, tasks, settings, streak, t } = useApp();
 
   const stats = useMemo(() => {
-    const total = tasks.length;
-    const completed = tasks.filter(
-      (item) => item.status === 'done' || item.isCompleted
-    ).length;
-    const pending = total - completed;
     const todayTasks = tasks.filter((item) => isTaskToday(item));
     const todayTotal = todayTasks.length;
     const todayCompleted = todayTasks.filter(
       (item) => item.status === 'done' || item.isCompleted
     ).length;
+    const todayPending = todayTotal - todayCompleted;
     const upcoming = tasks.filter((item) => isTaskUpcoming(item)).slice(0, 4);
     const progress = todayTotal > 0 ? todayCompleted / todayTotal : 0;
 
     return {
-      total,
-      completed,
-      pending,
       todayTasks,
       todayTotal,
       todayCompleted,
+      todayPending,
       upcoming,
       progress,
     };
@@ -101,29 +95,29 @@ export default function HomeScreen({ navigation, onOpenNewTask, onEditTask }) {
   const statCards = [
     {
       label: t('totalTasks'),
-      value: stats.total,
+      value: stats.todayTotal,
       icon: 'layers-outline',
       color: theme.colors.primary,
       bg: theme.colors.primaryLight,
     },
     {
       label: t('completed'),
-      value: stats.completed,
+      value: stats.todayCompleted,
       icon: 'checkmark-circle-outline',
       color: theme.colors.success,
       bg: theme.colors.successLight,
     },
     {
       label: t('pending'),
-      value: stats.pending,
+      value: stats.todayPending,
       icon: 'close-circle-outline',
       color: theme.colors.danger,
       bg: theme.colors.dangerLight,
     },
     {
-      label: t('todaysTasks'),
-      value: stats.todayTasks.length,
-      icon: 'today-outline',
+      label: t('dailyProgress'),
+      value: `${Math.round(stats.progress * 100)}%`,
+      icon: 'trending-up-outline',
       color: theme.colors.accent,
       bg: theme.colors.surfaceSecondary,
     },

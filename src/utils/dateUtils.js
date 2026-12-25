@@ -96,7 +96,7 @@ export function isTaskToday(task) {
 }
 
 export function isTaskUpcoming(task) {
-  if (!task || task.isCompleted || !task.dueDate) return false;
+  if (!task || !task.dueDate) return false;
   return task.dueDate > getTodayISO();
 }
 

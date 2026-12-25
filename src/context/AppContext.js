@@ -11,9 +11,11 @@ import { darkTheme, lightTheme } from '../constants/theme';
 import { translate } from '../constants/translations';
 import {
   addCustomCategory,
+  autoMarkPastUnmarkedTasks,
   createTask,
   deleteCustomCategory,
   deleteTaskById,
+  findTaskByTitleAndDate,
   getAllCategories,
   getAllSettings,
   getAllTasks,
@@ -50,6 +52,7 @@ export function AppProvider({ children }) {
   });
 
   const refreshData = useCallback(async () => {
+    await autoMarkPastUnmarkedTasks(getTodayISO());
     const [loadedTasks, loadedCategories, loadedSettings, stats, currentStreak] =
       await Promise.all([
         getAllTasks(),
@@ -157,13 +160,23 @@ export function AppProvider({ children }) {
 
       if (nextCompleted) {
         await logTaskCompletion(task.id, getTodayISO());
+      }
 
-        // Handle recurring task generation on completion
-        if (task.recurring && task.recurring !== 'none') {
-          const nextDueDate = getNextRecurringDate(
-            task.dueDate || getTodayISO(),
-            task.recurring
-          );
+      // Generate the next recurring task into Upcoming for BOTH 'done' and 'not_done'
+      if (
+        (nextStatus === 'done' || nextStatus === 'not_done') &&
+        task.recurring &&
+        task.recurring !== 'none'
+      ) {
+        const nextDueDate = getNextRecurringDate(
+          task.dueDate || getTodayISO(),
+          task.recurring
+        );
+        const existingNext = await findTaskByTitleAndDate(
+          task.title,
+          nextDueDate
+        );
+        if (!existingNext) {
           const nextTask = await createTask({
             title: task.title,
             description: task.description,
@@ -187,7 +200,14 @@ export function AppProvider({ children }) {
             }
           }
         }
-      } else if (updated && updated.reminderEnabled && settings.notificationsEnabled) {
+      }
+
+      if (
+        !nextCompleted &&
+        updated &&
+        updated.reminderEnabled &&
+        settings.notificationsEnabled
+      ) {
         const notifId = await scheduleTaskReminder(
           updated,
           settings.notificationsEnabled

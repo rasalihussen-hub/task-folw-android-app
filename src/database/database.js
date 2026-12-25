@@ -201,6 +201,27 @@ export async function updateTask(id, updates) {
   return mapTaskRow(updated);
 }
 
+export async function autoMarkPastUnmarkedTasks(todayISO = getTodayISO()) {
+  const db = await getDatabase();
+  await db.runAsync(
+    `UPDATE tasks
+     SET status = 'not_done', isCompleted = 0
+     WHERE dueDate IS NOT NULL
+       AND dueDate < ?
+       AND isCompleted = 0
+       AND (status IS NULL OR status = 'none')`,
+    [todayISO]
+  );
+}
+
+export async function findTaskByTitleAndDate(title, dueDate) {
+  const db = await getDatabase();
+  return db.getFirstAsync(
+    'SELECT * FROM tasks WHERE title = ? AND dueDate = ? LIMIT 1',
+    [title.trim(), dueDate]
+  );
+}
+
 export async function deleteTaskById(id) {
   const db = await getDatabase();
   await db.runAsync('DELETE FROM tasks WHERE id = ?', [id]);
