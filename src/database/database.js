@@ -138,7 +138,7 @@ export async function createTask(task) {
       status,
       task.completedAt || null,
       task.reminderEnabled ? 1 : 0,
-      task.reminderMinutesBefore ?? 15,
+      task.reminderMinutesBefore ?? 0,
       task.notificationId || null,
       task.recurring || 'none',
     ]
@@ -190,7 +190,7 @@ export async function updateTask(id, updates) {
       nextStatus,
       merged.completedAt || null,
       merged.reminderEnabled ? 1 : 0,
-      merged.reminderMinutesBefore ?? 15,
+      merged.reminderMinutesBefore ?? 0,
       merged.notificationId || null,
       merged.recurring || 'none',
       id,

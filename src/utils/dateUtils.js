@@ -88,7 +88,11 @@ export function isTaskOverdue(task) {
 }
 
 export function isTaskToday(task) {
-  return Boolean(task && task.dueDate === getTodayISO());
+  if (!task || !task.dueDate) return false;
+  const today = getTodayISO();
+  if (task.dueDate === today) return true;
+  // Carry over unfinished tasks from previous days into today
+  return task.dueDate < today && !task.isCompleted && task.status !== 'done';
 }
 
 export function isTaskUpcoming(task) {

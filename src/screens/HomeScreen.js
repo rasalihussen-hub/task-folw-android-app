@@ -20,26 +20,68 @@ import EmptyState from '../components/EmptyState';
 import ProgressBar from '../components/ProgressBar';
 import TaskCard from '../components/TaskCard';
 
+function getStreakColors(streak, isDark) {
+  if (streak >= 100) {
+    return {
+      color: '#E11D48',
+      bg: isDark ? '#4C0519' : '#FFE4E6',
+      border: '#E11D4866',
+    };
+  }
+  if (streak >= 50) {
+    return {
+      color: '#8B5CF6',
+      bg: isDark ? '#2E1065' : '#EDE9FE',
+      border: '#8B5CF666',
+    };
+  }
+  if (streak >= 10) {
+    return {
+      color: '#0EA5E9',
+      bg: isDark ? '#0C4A6E' : '#E0F2FE',
+      border: '#0EA5E966',
+    };
+  }
+  return {
+    color: '#F59E0B',
+    bg: isDark ? '#451A03' : '#FEF3C7',
+    border: '#F59E0B66',
+  };
+}
+
 export default function HomeScreen({ navigation, onOpenNewTask, onEditTask }) {
   const { theme, tasks, settings, streak, t } = useApp();
 
   const stats = useMemo(() => {
     const total = tasks.length;
-    const completed = tasks.filter((item) => item.isCompleted).length;
+    const completed = tasks.filter(
+      (item) => item.status === 'done' || item.isCompleted
+    ).length;
     const pending = total - completed;
     const todayTasks = tasks.filter((item) => isTaskToday(item));
+    const todayTotal = todayTasks.length;
+    const todayCompleted = todayTasks.filter(
+      (item) => item.status === 'done' || item.isCompleted
+    ).length;
     const upcoming = tasks.filter((item) => isTaskUpcoming(item)).slice(0, 4);
-    const progress = total > 0 ? completed / total : 0;
+    const progress = todayTotal > 0 ? todayCompleted / todayTotal : 0;
 
     return {
       total,
       completed,
       pending,
       todayTasks,
+      todayTotal,
+      todayCompleted,
       upcoming,
       progress,
     };
   }, [tasks]);
+
+  const streakColors = useMemo(
+    () => getStreakColors(streak, theme.mode === 'dark'),
+    [streak, theme.mode]
+  );
 
   const greetingKey = useMemo(() => {
     const hour = new Date().getHours();
@@ -107,13 +149,13 @@ export default function HomeScreen({ navigation, onOpenNewTask, onEditTask }) {
           style={[
             styles.streakBadge,
             {
-              backgroundColor: theme.colors.warningLight,
-              borderColor: theme.colors.warning + '55',
+              backgroundColor: streakColors.bg,
+              borderColor: streakColors.border,
             },
           ]}
         >
-          <Ionicons name="flame" size={18} color={theme.colors.warning} />
-          <Text style={[styles.streakText, { color: theme.colors.warning }]}>
+          <Ionicons name="flame" size={18} color={streakColors.color} />
+          <Text style={[styles.streakText, { color: streakColors.color }]}>
             {t('streakDays', { count: streak })}
           </Text>
         </View>
@@ -141,8 +183,8 @@ export default function HomeScreen({ navigation, onOpenNewTask, onEditTask }) {
               ]}
             >
               {t('completedOfTotal', {
-                completed: stats.completed,
-                total: stats.total,
+                completed: stats.todayCompleted,
+                total: stats.todayTotal,
               })}
             </Text>
           </View>

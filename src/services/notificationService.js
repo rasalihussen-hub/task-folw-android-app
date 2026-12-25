@@ -24,6 +24,8 @@ export async function configureNotifications() {
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#4F46E5',
         enableVibrate: true,
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        bypassDnd: true,
       });
     }
 
@@ -103,14 +105,14 @@ export async function scheduleTaskReminder(task, notificationsEnabled = true) {
   const dueDateObj = combineDateAndTime(task.dueDate, task.dueTime || '09:00');
   if (!dueDateObj) return null;
 
-  const offsetMs = (task.reminderMinutesBefore ?? 15) * 60 * 1000;
+  const offsetMs = (task.reminderMinutesBefore ?? 0) * 60 * 1000;
   let triggerDate = new Date(dueDateObj.getTime() - offsetMs);
 
   // If the offset puts the reminder in the past but the due time is still in the future,
-  // schedule at the due time (or 5 seconds from now if very close).
+  // schedule at the exact due time (or 2 seconds from now if it's right now).
   if (triggerDate.getTime() <= Date.now()) {
     if (dueDateObj.getTime() > Date.now()) {
-      triggerDate = new Date(Math.max(Date.now() + 5000, dueDateObj.getTime()));
+      triggerDate = new Date(Math.max(Date.now() + 2000, dueDateObj.getTime()));
     } else {
       return null;
     }
@@ -130,8 +132,9 @@ export async function scheduleTaskReminder(task, notificationsEnabled = true) {
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: triggerDate,
+        date: triggerDate.getTime(),
         channelId: REMINDER_CHANNEL_ID,
+        delivery: 'alarmClock',
       },
     });
 

@@ -258,15 +258,6 @@ export default function CalendarScreen({ onOpenNewTask, onEditTask }) {
             const isSelected = cell.dateISO === selectedDate;
             const isToday = cell.dateISO === todayISO;
             const dayTasks = tasksByDate[cell.dateISO] || [];
-            const hasDone = dayTasks.some(
-              (item) => item.status === 'done' || item.isCompleted
-            );
-            const hasNotDone = dayTasks.some(
-              (item) => item.status === 'not_done'
-            );
-            const hasUnmarked = dayTasks.some(
-              (item) => !item.status || item.status === 'none'
-            );
 
             return (
               <TouchableOpacity
@@ -302,35 +293,53 @@ export default function CalendarScreen({ onOpenNewTask, onEditTask }) {
                   {cell.day}
                 </Text>
 
-                {/* Tick (✓) for Done, X (✗) only if user ticked Not Done, dot if None */}
-                <View style={styles.tickRow}>
-                  {hasDone ? (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={11}
-                      color={isSelected ? '#A7F3D0' : theme.colors.success}
-                    />
-                  ) : null}
-                  {hasNotDone ? (
-                    <Ionicons
-                      name="close-circle"
-                      size={11}
-                      color={isSelected ? '#FECACA' : theme.colors.danger}
-                    />
-                  ) : null}
-                  {hasUnmarked && !hasDone && !hasNotDone ? (
-                    <View
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: 3,
-                        backgroundColor: isSelected
-                          ? '#FFFFFF'
-                          : theme.colors.primary,
-                      }}
-                    />
-                  ) : null}
-                </View>
+                {/* Individual tick for every task on this day */}
+                {dayTasks.length > 0 ? (
+                  <View style={styles.tickRow}>
+                    {dayTasks.map((item) => {
+                      const isDone =
+                        item.status === 'done' || item.isCompleted;
+                      const isNotDone = item.status === 'not_done';
+                      if (isDone) {
+                        return (
+                          <Ionicons
+                            key={item.id}
+                            name="checkmark-circle"
+                            size={10}
+                            color={
+                              isSelected ? '#A7F3D0' : theme.colors.success
+                            }
+                          />
+                        );
+                      }
+                      if (isNotDone) {
+                        return (
+                          <Ionicons
+                            key={item.id}
+                            name="close-circle"
+                            size={10}
+                            color={isSelected ? '#FECACA' : theme.colors.danger}
+                          />
+                        );
+                      }
+                      return (
+                        <View
+                          key={item.id}
+                          style={[
+                            styles.pendingDot,
+                            {
+                              backgroundColor: isSelected
+                                ? '#FFFFFF'
+                                : theme.colors.primary,
+                            },
+                          ]}
+                        />
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <View style={styles.tickRow} />
+                )}
               </TouchableOpacity>
             );
           })}
@@ -479,19 +488,28 @@ const styles = StyleSheet.create({
   },
   dayCell: {
     width: '14.285%',
-    height: 48,
+    minHeight: 54,
+    paddingVertical: 4,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
   },
   dayNumber: {
     fontSize: 14,
   },
   tickRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
     gap: 2,
     marginTop: 2,
-    height: 12,
-    alignItems: 'center',
+    minHeight: 12,
+    maxWidth: 44,
+  },
+  pendingDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   sectionHeader: {
     flexDirection: 'row',

@@ -60,7 +60,7 @@ export default function TaskFormModal({
   const [dueDate, setDueDate] = useState(null);
   const [dueTime, setDueTime] = useState(null);
   const [reminderEnabled, setReminderEnabled] = useState(false);
-  const [reminderMinutesBefore, setReminderMinutesBefore] = useState(15);
+  const [reminderMinutesBefore, setReminderMinutesBefore] = useState(0);
   const [recurring, setRecurring] = useState('none');
 
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -75,7 +75,7 @@ export default function TaskFormModal({
       setDueDate(editingTask.dueDate || null);
       setDueTime(editingTask.dueTime || null);
       setReminderEnabled(Boolean(editingTask.reminderEnabled));
-      setReminderMinutesBefore(editingTask.reminderMinutesBefore ?? 15);
+      setReminderMinutesBefore(editingTask.reminderMinutesBefore ?? 0);
       setRecurring(editingTask.recurring || 'none');
     } else {
       setTitle('');
@@ -83,7 +83,7 @@ export default function TaskFormModal({
       setDueDate(initialDate || getTodayISO());
       setDueTime(null);
       setReminderEnabled(false);
-      setReminderMinutesBefore(15);
+      setReminderMinutesBefore(0);
       setRecurring('none');
     }
   }, [visible, editingTask, initialDate]);
