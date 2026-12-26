@@ -11,41 +11,54 @@ import { RADIUS, SPACING } from '../constants/theme';
 import { useApp } from '../context/AppContext';
 import {
   formatDisplayHeaderDate,
+  getLast7Days,
   getTodayISO,
   isTaskToday,
-  isTaskUpcoming,
 } from '../utils/dateUtils';
 import { formatEthiopianDate } from '../utils/ethiopianCalendar';
 import EmptyState from '../components/EmptyState';
 import ProgressBar from '../components/ProgressBar';
 import TaskCard from '../components/TaskCard';
 
+// TikTok-style streak milestone colors
 function getStreakColors(streak, isDark) {
   if (streak >= 100) {
+    // 100+ days: TikTok Cyan
     return {
-      color: '#E11D48',
-      bg: isDark ? '#4C0519' : '#FFE4E6',
-      border: '#E11D4866',
+      color: isDark ? '#25F4EE' : '#0891B2',
+      bg: isDark ? '#083344' : '#ECFEFF',
+      border: isDark ? '#25F4EE88' : '#0891B266',
     };
   }
-  if (streak >= 50) {
+  if (streak >= 30) {
+    // 30-99 days: Purple flame
     return {
-      color: '#8B5CF6',
-      bg: isDark ? '#2E1065' : '#EDE9FE',
-      border: '#8B5CF666',
+      color: isDark ? '#C084FC' : '#9333EA',
+      bg: isDark ? '#3B0764' : '#F3E8FF',
+      border: '#9333EA66',
     };
   }
   if (streak >= 10) {
+    // 10-29 days: TikTok Pink/Red flame
     return {
-      color: '#0EA5E9',
-      bg: isDark ? '#0C4A6E' : '#E0F2FE',
-      border: '#0EA5E966',
+      color: '#FE2C55',
+      bg: isDark ? '#4C0519' : '#FFE4E8',
+      border: '#FE2C5566',
     };
   }
+  if (streak >= 3) {
+    // 3-9 days: Classic TikTok Orange flame
+    return {
+      color: '#FF7A00',
+      bg: isDark ? '#431407' : '#FFF1E6',
+      border: '#FF7A0066',
+    };
+  }
+  // 0-2 days: Inactive Gray
   return {
-    color: '#F59E0B',
-    bg: isDark ? '#451A03' : '#FEF3C7',
-    border: '#F59E0B66',
+    color: isDark ? '#94A3B8' : '#64748B',
+    bg: isDark ? '#1E293B' : '#F1F5F9',
+    border: isDark ? '#334155' : '#CBD5E1',
   };
 }
 
@@ -53,21 +66,43 @@ export default function HomeScreen({ navigation, onOpenNewTask, onEditTask }) {
   const { theme, tasks, settings, streak, t } = useApp();
 
   const stats = useMemo(() => {
-    const todayTasks = tasks.filter((item) => isTaskToday(item));
-    const todayTotal = todayTasks.length;
-    const todayCompleted = todayTasks.filter(
+    const todayAllTasks = tasks.filter((item) => isTaskToday(item));
+    // Remove tasks from dashboard once marked Done or Not Done
+    const todayVisibleTasks = todayAllTasks.filter(
+      (item) =>
+        !item.isCompleted &&
+        item.status !== 'done' &&
+        item.status !== 'not_done'
+    );
+    const todayTotal = todayAllTasks.length;
+    const todayCompleted = todayAllTasks.filter(
       (item) => item.status === 'done' || item.isCompleted
     ).length;
-    const todayPending = todayTotal - todayCompleted;
-    const upcoming = tasks.filter((item) => isTaskUpcoming(item)).slice(0, 4);
+    const todayPending = todayVisibleTasks.length;
     const progress = todayTotal > 0 ? todayCompleted / todayTotal : 0;
 
+    // Weekly progress across the last 7 days
+    const last7 = getLast7Days();
+    const weekStart = last7[0].dateISO;
+    const weekEnd = last7[last7.length - 1].dateISO;
+    const weekTasks = tasks.filter(
+      (item) =>
+        item.dueDate && item.dueDate >= weekStart && item.dueDate <= weekEnd
+    );
+    const weekCompleted = weekTasks.filter(
+      (item) => item.status === 'done' || item.isCompleted
+    ).length;
+    const weekProgress =
+      weekTasks.length > 0
+        ? Math.round((weekCompleted / weekTasks.length) * 100)
+        : 0;
+
     return {
-      todayTasks,
+      todayVisibleTasks,
       todayTotal,
       todayCompleted,
       todayPending,
-      upcoming,
+      weekProgress,
       progress,
     };
   }, [tasks]);
@@ -115,8 +150,8 @@ export default function HomeScreen({ navigation, onOpenNewTask, onEditTask }) {
       bg: theme.colors.dangerLight,
     },
     {
-      label: t('dailyProgress'),
-      value: `${Math.round(stats.progress * 100)}%`,
+      label: t('weeklyProgress'),
+      value: `${stats.weekProgress}%`,
       icon: 'trending-up-outline',
       color: theme.colors.accent,
       bg: theme.colors.surfaceSecondary,
@@ -233,7 +268,7 @@ export default function HomeScreen({ navigation, onOpenNewTask, onEditTask }) {
         </TouchableOpacity>
       </View>
 
-      {stats.todayTasks.length === 0 ? (
+      {stats.todayVisibleTasks.length === 0 ? (
         <EmptyState
           icon="sunny-outline"
           title={t('clearScheduleTitle')}
@@ -242,31 +277,7 @@ export default function HomeScreen({ navigation, onOpenNewTask, onEditTask }) {
           onAction={() => onOpenNewTask(getTodayISO())}
         />
       ) : (
-        stats.todayTasks.map((task) => (
-          <TaskCard key={task.id} task={task} onEdit={onEditTask} />
-        ))
-      )}
-
-      {/* Upcoming Deadlines */}
-      <View style={[styles.sectionHeader, { marginTop: SPACING.md }]}>
-        <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-          {t('upcomingDeadlines')}
-        </Text>
-        <TouchableOpacity onPress={() => navigation.navigate('Calendar')}>
-          <Text style={[styles.seeAll, { color: theme.colors.primary }]}>
-            {t('calendarLink')}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {stats.upcoming.length === 0 ? (
-        <EmptyState
-          icon="calendar-clear-outline"
-          title={t('noUpcomingTitle')}
-          message={t('noUpcomingMsg')}
-        />
-      ) : (
-        stats.upcoming.map((task) => (
+        stats.todayVisibleTasks.map((task) => (
           <TaskCard key={task.id} task={task} onEdit={onEditTask} />
         ))
       )}
